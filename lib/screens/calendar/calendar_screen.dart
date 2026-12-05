@@ -560,7 +560,15 @@ class _CalendarScreenState extends State<CalendarScreen> {
   List<CalendarEvent> _getEventsForHour(int hour) {
     if (_selectedDay == null) return [];
     final dayEvents = _getEventsForDay(_selectedDay!);
-    return dayEvents.where((event) => event.startTime.hour == hour).toList();
+    return dayEvents.where((event) {
+      final startHour = event.startTime.hour;
+      if (startHour == hour) return true;
+      if (event.type != EventType.meeting || startHour > hour) return false;
+
+      // The end is exclusive: a meeting ending at 3:00 does not occupy 3:00.
+      final endMinute = event.endTime.hour * 60 + event.endTime.minute;
+      return hour * 60 < endMinute;
+    }).toList();
   }
 
   Widget _buildEventCard(CalendarEvent event) {
